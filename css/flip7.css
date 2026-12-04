@@ -71,7 +71,7 @@
 /* Enquanto pontua, os outros jogadores encolhem e somem adicionar/ferramentas */
 .f7.scoring .ff-add,
 .f7.scoring .ff-tools { display: none; }
-.f7.scoring .f7-row:not(.open) { max-height: 52px; min-height: 26px; }
+.f7.scoring .f7-row:not(.open) { max-height: 52px; min-height: 24px; }
 /* Só em telas baixas com muitos jogadores: a lista rola enquanto pontua */
 .f7.scoring .f7-list { overflow-y: auto; overscroll-behavior: contain; }
 .f7.scoring .f7-row { touch-action: pan-y; }
