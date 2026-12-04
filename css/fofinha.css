@@ -90,6 +90,25 @@
 
 .ff-list.sorting .ff-row:not(.dragging) { opacity: 0.85; }
 
+/* Nome + letras: lado a lado em linhas baixas, empilhados em linhas altas */
+.ff-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@container (min-height: 60px) {
+  .ff-main {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 5px;
+  }
+  .ff-main .ff-name { flex: none; max-width: 100%; }
+}
+
 .ff-name {
   flex: 1;
   min-width: 0;
@@ -141,6 +160,22 @@
 .ff-word b.on {
   color: #fff;
   background: #ff6f91;
+  /* Tremor estilo "modo edição" do iPhone: mais letras, mais forte e mais rápido */
+  --amp: calc(2deg + var(--shake, 0) * 7deg);
+  animation: ff-jiggle calc(0.34s - var(--shake, 0) * 0.14s) ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.09s);
+}
+
+/* Letras ímpares começam para o outro lado, como os ícones do iPhone */
+.ff-word b.on:nth-child(even) { animation-direction: alternate-reverse; }
+
+@keyframes ff-jiggle {
+  0%   { transform: rotate(calc(var(--amp) * -1)) translateY(-0.5px); }
+  100% { transform: rotate(var(--amp)) translateY(0.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-word b.on { animation: none; }
 }
 
 .ff-btn {
@@ -167,7 +202,7 @@
 /* Jogador eliminado */
 .ff-row.out { background: transparent; }
 .ff-row.out .ff-name-text { color: var(--muted); text-decoration: line-through; }
-.ff-row.out .ff-word b.on { background: #5a3140; color: #d9a3b3; }
+.ff-row.out .ff-word b.on { background: #5a3140; color: #d9a3b3; animation: none; }
 
 /* Modo edição: botão de remover e nome clicável para renomear */
 .ff-del {
@@ -187,6 +222,22 @@
 }
 
 .ff-list.editing .ff-del { display: grid; place-items: center; }
+.ff-rename {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 16px; /* evita zoom automático no iOS */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid #6b7bff;
+  border-radius: 8px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .ff-list.editing .ff-name-text { text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; }
 
 /* Adicionar jogador */

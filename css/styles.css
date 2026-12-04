@@ -270,6 +270,7 @@ body.game-mode #scoreboard {
 .btn.primary { background: #4f5dff; border-color: #4f5dff; color: #fff; }
 .btn.ghost { background: transparent; color: var(--muted); }
 .btn.active { color: var(--text); border-color: #6b7bff; }
+.btn.danger { color: #fff; background: #d62246; border-color: #d62246; }
 .btn:disabled { opacity: 0.4; cursor: default; }
 .btn:not(:disabled):active { transform: scale(0.97); }
 

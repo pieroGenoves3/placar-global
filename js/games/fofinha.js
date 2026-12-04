@@ -137,7 +137,7 @@
         const testa = state.cards === 1 ? " · carta na testa 🤔" : "";
         roundEl.innerHTML = `
           <div class="ff-round-info">
-            <strong>Rodada ${state.round} · ${state.cards} carta${state.cards > 1 ? "s" : ""}</strong>${testa}
+            <div><strong>Rodada ${state.round} · ${state.cards} carta${state.cards > 1 ? "s" : ""}</strong>${testa}</div>
             <span>Dá as cartas: <b>${escapeHtml(dealer ? dealer.name : "-")}</b> · não pode fechar ${state.cards}</span>
           </div>
           <button type="button" class="btn primary" data-action="next">Próxima ›</button>`;
@@ -161,15 +161,19 @@
     function rowTemplate(p, isDealer) {
       const out = p.pts >= MAX;
       const letters = WORD.split("").map((ch, i) =>
-        `<b class="${i < p.pts ? "on" : ""}">${ch}</b>`).join("");
+        `<b class="${i < p.pts ? "on" : ""}" style="--i:${i}">${ch}</b>`).join("");
+      // Intensidade do tremor cresce a cada letra (0 a 1)
+      const shake = p.pts > 0 && !out ? (p.pts / (MAX - 1)).toFixed(2) : 0;
       return `
-        <li class="ff-row${out ? " out" : ""}${isDealer ? " dealer" : ""}" data-id="${p.id}">
+        <li class="ff-row${out ? " out" : ""}${isDealer ? " dealer" : ""}" data-id="${p.id}" style="--shake:${shake}">
           <button type="button" class="ff-del" data-action="del" aria-label="Remover ${escapeHtml(p.name)}">×</button>
-          <span class="ff-name">
-            <span class="ff-name-text">${escapeHtml(p.name)}</span>
-            ${isDealer ? '<span class="ff-tag">dá</span>' : ""}
+          <span class="ff-main">
+            <span class="ff-name">
+              <span class="ff-name-text">${escapeHtml(p.name)}</span>
+              ${isDealer ? '<span class="ff-tag">dá</span>' : ""}
+            </span>
+            <span class="ff-word" aria-label="${p.pts} de ${MAX} letras">${letters}</span>
           </span>
-          <span class="ff-word" aria-label="${p.pts} de ${MAX} letras">${letters}</span>
           <button type="button" class="ff-btn minus" data-action="minus" aria-label="Tirar letra" ${p.pts === 0 ? "disabled" : ""}>−</button>
           <button type="button" class="ff-btn plus" data-action="plus" aria-label="Dar letra" ${out ? "disabled" : ""}>+</button>
         </li>`;
@@ -201,6 +205,11 @@
         commit((s) => {
           const p = s.players.find((x) => x.id === id);
           p.pts = Math.max(0, Math.min(MAX, p.pts + (action === "plus" ? 1 : -1)));
+          // Completou a palavra: vai para o fim da fila (e passa a vez de dar as cartas)
+          if (action === "plus" && p.pts === MAX) {
+            if (s.dealerId === id) s.dealerId = nextAliveAfter(id);
+            s.players = s.players.filter((x) => x.id !== id).concat(p);
+          }
         });
       } else if (action === "del") {
         commit((s) => {
@@ -215,15 +224,38 @@
       }
     });
 
-    // No modo edição, tocar no nome permite renomear
+    // No modo edição, tocar no nome abre um campo para renomear
     listEl.addEventListener("click", (e) => {
-      if (!editing) return;
-      const nameEl = e.target.closest(".ff-name");
-      if (!nameEl) return;
-      const id = nameEl.closest(".ff-row").dataset.id;
+      if (!editing || e.target.closest("input")) return;
+      const textEl = e.target.closest(".ff-name-text");
+      if (!textEl) return;
+      const id = textEl.closest(".ff-row").dataset.id;
       const p = state.players.find((x) => x.id === id);
-      const name = (prompt("Novo nome:", p.name) || "").trim().slice(0, 20);
-      if (name && name !== p.name) commit((s) => { s.players.find((x) => x.id === id).name = name; });
+      const field = document.createElement("input");
+      field.className = "ff-rename";
+      field.value = p.name;
+      field.maxLength = 20;
+      field.setAttribute("enterkeyhint", "done");
+      field.setAttribute("aria-label", "Novo nome");
+      textEl.replaceWith(field);
+      field.focus();
+      field.select();
+      let done = false;
+      const finish = (keep) => {
+        if (done) return;
+        done = true;
+        const name = field.value.trim().replace(/\s+/g, " ");
+        if (keep && name && name !== p.name) {
+          commit((s) => { s.players.find((x) => x.id === id).name = name; });
+        } else {
+          draw();
+        }
+      };
+      field.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") finish(true);
+        if (ev.key === "Escape") finish(false);
+      });
+      field.addEventListener("blur", () => finish(true));
     });
 
     undoBtn.addEventListener("click", () => {
@@ -235,11 +267,25 @@
 
     editBtn.addEventListener("click", () => { editing = !editing; draw(); });
 
+    // Confirmação no próprio botão: o confirm() nativo é bloqueado em alguns
+    // navegadores e no modo "app na tela inicial" do iPhone
+    let resetTimer = null;
+    function disarmReset() {
+      clearTimeout(resetTimer);
+      resetTimer = null;
+      resetBtn.textContent = "Nova partida";
+      resetBtn.classList.remove("danger");
+    }
     resetBtn.addEventListener("click", () => {
       if (!state.players.length) return;
-      if (confirm("Começar uma nova partida? Os jogadores continuam, as letras zeram.")) {
-        commit((s) => Object.assign(s, newState(s.players)));
+      if (!resetTimer) {
+        resetBtn.textContent = "Toque p/ confirmar";
+        resetBtn.classList.add("danger");
+        resetTimer = setTimeout(disarmReset, 3000);
+        return;
       }
+      disarmReset();
+      commit((s) => Object.assign(s, newState(s.players)));
     });
 
     /* ---------- Reordenar segurando o dedo (como no iPhone) ---------- */
@@ -248,7 +294,7 @@
 
     listEl.addEventListener("pointerdown", (e) => {
       const row = e.target.closest(".ff-row");
-      if (!row || e.target.closest("button") || e.button > 0) return;
+      if (!row || e.target.closest("button, input") || e.button > 0) return;
       if (state.players.length < 2) return;
       press = { row, id: e.pointerId, startY: e.clientY, startX: e.clientX, dragging: false };
       press.timer = setTimeout(() => startDrag(), LONG_PRESS_MS);
