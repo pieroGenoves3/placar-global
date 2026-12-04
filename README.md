@@ -41,7 +41,7 @@ manifest.webmanifest, icon.svg  # instalação na tela inicial do celular
 
 ### Fofinha
 
-Versão sem palavrão do jogo de cartas "Fodinha", jogado com baralho de truco (40 cartas).
+Versão sem palavrão do jogo de cartas "Fodinha". É sempre jogado com o baralho **sujo** do truco: 40 cartas, incluindo 4, 5, 6 e 7 (sem 8, 9, 10 e coringas). Por isso a rodada pode ter no máximo `floor(39 / jogadores vivos)` cartas, já que uma carta fica de fora como vira.
 
 - A cada rodada, cada jogador aposta quantas vazas vai fazer. Quem dá as cartas aposta por último e não pode fazer a soma das apostas fechar no número de cartas da rodada.
 - As rodadas começam com 1 carta (na testa, sem ver a própria) e vão subindo até o máximo que o baralho permite, depois descem.

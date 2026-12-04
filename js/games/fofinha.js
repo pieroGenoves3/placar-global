@@ -2,7 +2,8 @@
  * Placar de "Fofinha" (versão sem palavrão do jogo de cartas "Fodinha").
  *
  * Regras resumidas:
- * - Baralho de truco (40 cartas). A carta virada (vira) define a manilha.
+ * - Sempre com o baralho "sujo" do truco: 40 cartas, incluindo 4, 5, 6 e 7
+ *   (sem 8, 9, 10 e coringas). A carta virada (vira) define a manilha.
  * - A cada rodada cada jogador aposta quantas vazas vai fazer.
  *   Quem dá as cartas aposta por último e não pode "fechar" a soma
  *   das apostas no número de cartas da rodada.
@@ -16,7 +17,7 @@
 
   const WORD = "FOFINHA";
   const MAX = WORD.length;
-  const DECK = 40;          // baralho de truco
+  const DECK = 40;          // baralho sujo do truco: A, 2, 3, 4, 5, 6, 7, Q, J, K × 4 naipes
   const MAX_PLAYERS = 10;
   const STORAGE_KEY = "placar:fofinha";
   const LONG_PRESS_MS = 350;
@@ -132,7 +133,7 @@
       } else if (living.length < 2) {
         roundEl.innerHTML = `
           <div class="ff-round-info"><strong>Adicione pelo menos 2 jogadores</strong>
-          <span>Cada vaza errada vira uma letra de ${WORD}.</span></div>`;
+          <span>Baralho sujo (40 cartas, com 4, 5, 6 e 7). Cada vaza errada vira uma letra de ${WORD}.</span></div>`;
       } else {
         const testa = state.cards === 1 ? " · carta na testa 🤔" : "";
         roundEl.innerHTML = `
