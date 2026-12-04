@@ -61,4 +61,4 @@ Jogo de "forçar a sorte": cada jogador compra cartas tentando não repetir núm
 - **Flip 7** (7 números diferentes): **+15** de bônus, que não é dobrado.
 - O jogo acaba no fim da rodada em que alguém chega a **200**. Vence o maior total; empate no topo joga mais uma rodada.
 
-No placar: toque em **Pontuar** e, para cada jogador, toque nas cartas que ele tem na mesa. O placar calcula os pontos (com ×2, modificadores e bônus) e mostra a conta. **Salvar rodada** soma tudo, passa a vez de dar as cartas e verifica o fim de jogo. **Desfazer** logo depois de salvar reabre a rodada com as cartas marcadas.
+No placar: toque no nome de um jogador para abrir as cartas dele ali mesmo, sem sair da tela, e marque o que ele tem na mesa. O placar calcula os pontos (com ×2, modificadores e bônus) e mostra a conta. **Próximo ›** abre o jogador seguinte. **Salvar rodada** soma tudo, passa a vez de dar as cartas e verifica o fim de jogo. **Desfazer** logo depois de salvar devolve as cartas marcadas.

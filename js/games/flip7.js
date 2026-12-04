@@ -1,5 +1,5 @@
 /**
- * Placar de Flip 7.
+ * Placar de Flip 7 (versão com pontuação dentro da linha de cada jogador).
  *
  * Regras de pontuação (fim de cada rodada):
  * - Estourou (tirou um número repetido): 0 pontos na rodada.
@@ -9,6 +9,10 @@
  * - Flip 7 (7 números diferentes): +15 de bônus, que não é dobrado.
  * - O jogo termina no fim da rodada em que alguém chega a 200 pontos.
  *   Vence o maior total; se houver empate no topo, joga-se mais uma rodada.
+ *
+ * Uso: toque no nome de um jogador para abrir as cartas dele, marque o que
+ * ele tem na mesa e use "Próximo ›" para ir ao seguinte. "Salvar rodada"
+ * soma os pontos de todos.
  */
 (function () {
   "use strict";
@@ -23,6 +27,7 @@
   const STORAGE_KEY = "placar:flip7";
 
   const emptyHand = () => ({ nums: [], mods: [], x2: false, bust: false });
+  const touched = (h) => !!h && (h.bust || h.x2 || h.nums.length > 0 || h.mods.length > 0);
 
   /** Calcula a pontuação de uma mão e a explicação da conta. */
   function scoreHand(h) {
@@ -42,13 +47,17 @@
     players: players.map((p) => ({ id: p.id, name: p.name, total: 0, last: null })),
     round: 1,
     dealerId: players[0] ? players[0].id : null,
-    entry: null, // rodada sendo pontuada: { idx, open, hands: { [id]: hand } }
+    hands: {}, // cartas da rodada atual por jogador: { [id]: hand }
   });
 
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (saved && Array.isArray(saved.players)) return saved;
+      if (saved && Array.isArray(saved.players)) {
+        if (!saved.hands) saved.hands = {};
+        delete saved.entry; // formato da versão com painel
+        return saved;
+      }
     } catch (e) { /* estado inválido: começa do zero */ }
     return newState();
   }
@@ -58,8 +67,12 @@
     let state = load();
     let history = [];
     let editing = false;
+    let openId = null;        // jogador com as cartas abertas
+    let ignoreClickUntil = 0; // evita abrir a linha ao soltar depois de arrastar
+    let animateOpen = false;  // anima só quando a linha acabou de abrir
 
     const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const handOf = (id) => state.hands[id] || (state.hands[id] = emptyHand());
 
     function commit(mutator) {
       history.push(JSON.stringify(state));
@@ -68,6 +81,7 @@
       if (!state.players.some((p) => p.id === state.dealerId)) {
         state.dealerId = state.players[0] ? state.players[0].id : null;
       }
+      if (!state.players.some((p) => p.id === openId)) openId = null;
       save();
       draw();
     }
@@ -103,9 +117,9 @@
           <button type="button" class="btn ghost" id="f7-edit">Editar</button>
           <button type="button" class="btn ghost" id="f7-reset">Nova partida</button>
         </div>
-        <div class="f7-sheet" id="f7-sheet" hidden role="dialog" aria-modal="true" aria-label="Pontuar rodada"></div>
       </div>`;
 
+    const wrap = root.querySelector(".f7");
     const roundEl = root.querySelector("#f7-round");
     const listEl = root.querySelector("#f7-list");
     const form = root.querySelector("#f7-add");
@@ -113,42 +127,52 @@
     const undoBtn = root.querySelector("#f7-undo");
     const editBtn = root.querySelector("#f7-edit");
     const resetBtn = root.querySelector("#f7-reset");
-    const sheet = root.querySelector("#f7-sheet");
 
-    /* ---------- Tela principal ---------- */
+    /* ---------- Renderização ---------- */
 
     function draw() {
       const end = outcome();
+      const winner = end && end.winner;
+      if (winner) openId = null;
       const dealer = state.players.find((p) => p.id === state.dealerId);
       const leaderTotal = Math.max(0, ...state.players.map((p) => p.total));
+      const pending = state.players.filter((p) => touched(state.hands[p.id])).length;
 
-      if (end && end.winner) {
+      if (winner) {
         roundEl.innerHTML = `
-          <div class="ff-round-info winner">🏆 <strong>${escapeHtml(end.winner.name)}</strong> venceu com ${end.winner.total}!</div>
+          <div class="ff-round-info winner">🏆 <strong>${escapeHtml(winner.name)}</strong> venceu com ${winner.total}!</div>
           <button type="button" class="btn primary" data-action="restart">Jogar de novo</button>`;
       } else if (state.players.length < 2) {
         roundEl.innerHTML = `
           <div class="ff-round-info"><strong>Adicione os jogadores</strong>
           <span>Quem chegar a ${TARGET} pontos primeiro vence.</span></div>`;
       } else {
-        const tie = end && end.tie
-          ? `<span class="f7-tie">Empate em ${end.top}! Mais uma rodada para desempatar.</span>` : "";
+        const sub = end && end.tie
+          ? `<span class="f7-tie">Empate em ${end.top}! Mais uma rodada para desempatar.</span>`
+          : `<span>Dá as cartas: <b>${escapeHtml(dealer ? dealer.name : "-")}</b> · ${pending
+              ? `${pending} de ${state.players.length} pontuados`
+              : "toque num jogador para pontuar"}</span>`;
         roundEl.innerHTML = `
           <div class="ff-round-info">
             <div><strong>Rodada ${state.round}</strong> · meta ${TARGET}</div>
-            <span>Dá as cartas: <b>${escapeHtml(dealer ? dealer.name : "-")}</b></span>
-            ${tie}
+            ${sub}
           </div>
-          <button type="button" class="btn primary" data-action="open">${state.entry ? "Continuar ›" : "Pontuar ›"}</button>`;
+          <button type="button" class="btn primary" data-action="save" ${pending ? "" : "disabled"}>Salvar rodada</button>`;
       }
 
       if (!state.players.length) {
         listEl.innerHTML = `<li class="ff-empty">Adicione os jogadores abaixo 👇</li>`;
       } else {
         listEl.innerHTML = state.players.map((p) =>
-          rowTemplate(p, p.id === state.dealerId && !(end && end.winner), p.total > 0 && p.total === leaderTotal)).join("");
+          rowTemplate(p, p.id === state.dealerId && !winner, p.total > 0 && p.total === leaderTotal)).join("");
       }
 
+      wrap.classList.toggle("scoring", !!openId);
+      if (animateOpen) {
+        const openRow = listEl.querySelector(".f7-row.open");
+        if (openRow) openRow.scrollIntoView({ block: "nearest" });
+      }
+      animateOpen = false;
       listEl.classList.toggle("editing", editing);
       editBtn.textContent = editing ? "Concluir" : "Editar";
       editBtn.classList.toggle("active", editing);
@@ -157,72 +181,49 @@
       input.disabled = full;
       if (full) input.value = "";
       input.placeholder = full ? `Máximo de ${MAX_PLAYERS} jogadores` : "Nome do jogador";
-
-      drawSheet();
     }
 
     function rowTemplate(p, isDealer, isLeader) {
       const pct = Math.min(100, (p.total / TARGET) * 100);
-      let last = "";
-      if (p.last) {
-        if (p.last.bust) last = '<span class="f7-last bust" title="Estourou na última rodada">💥 0</span>';
-        else last = `<span class="f7-last${p.last.flip7 ? " flip7" : ""}">+${p.last.score}${p.last.flip7 ? " ⚡" : ""}</span>`;
+      const hand = state.hands[p.id];
+      const isOpen = p.id === openId;
+
+      // Chip: pontos desta rodada (se já marcou cartas) ou da rodada anterior
+      let chip = "";
+      if (touched(hand)) {
+        const r = scoreHand(hand);
+        chip = hand.bust
+          ? '<span class="f7-last now bust">💥 0</span>'
+          : `<span class="f7-last now${r.flip7 ? " flip7" : ""}">+${r.score}${r.flip7 ? " ⚡" : ""}</span>`;
+      } else if (p.last) {
+        chip = p.last.bust
+          ? '<span class="f7-last prev bust" title="Rodada anterior">💥 0</span>'
+          : `<span class="f7-last prev${p.last.flip7 ? " flip7" : ""}" title="Rodada anterior">+${p.last.score}${p.last.flip7 ? " ⚡" : ""}</span>`;
       }
+
       return `
-        <li class="f7-row${isLeader ? " leader" : ""}${isDealer ? " dealer" : ""}" data-id="${p.id}">
-          <button type="button" class="ff-del" data-action="del" aria-label="Remover ${escapeHtml(p.name)}">×</button>
-          <span class="f7-main">
-            <span class="ff-name">
-              ${isLeader ? '<span class="f7-crown" aria-label="Liderando">👑</span>' : ""}
-              <span class="ff-name-text">${escapeHtml(p.name)}</span>
-              ${isDealer ? '<span class="ff-tag f7-tag">dá</span>' : ""}
+        <li class="f7-row${isOpen ? " open" : ""}${isLeader ? " leader" : ""}${isDealer ? " dealer" : ""}" data-id="${p.id}">
+          <div class="f7-head" data-action="toggle">
+            <button type="button" class="ff-del" data-action="del" aria-label="Remover ${escapeHtml(p.name)}">×</button>
+            <span class="f7-main">
+              <span class="ff-name">
+                ${isLeader ? '<span class="f7-crown" aria-label="Liderando">👑</span>' : ""}
+                <span class="ff-name-text">${escapeHtml(p.name)}</span>
+                ${isDealer ? '<span class="ff-tag f7-tag">dá</span>' : ""}
+              </span>
+              <span class="f7-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
             </span>
-            <span class="f7-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
-          </span>
-          ${last}
-          <span class="f7-total" aria-label="${p.total} pontos">${p.total}</span>
+            ${chip}
+            <span class="f7-total" aria-label="${p.total} pontos">${p.total}</span>
+          </div>
+          ${isOpen ? padTemplate(p, hand || emptyHand()) : ""}
         </li>`;
     }
 
-    /* ---------- Painel de pontuação da rodada ---------- */
-
-    function openEntry() {
-      if (!state.entry) {
-        const hands = {};
-        state.players.forEach((p) => { hands[p.id] = emptyHand(); });
-        state.entry = { idx: 0, hands };
-      }
-      state.entry.open = true;
-      // Garante mão para jogadores adicionados depois de abrir a rodada
-      state.players.forEach((p) => { if (!state.entry.hands[p.id]) state.entry.hands[p.id] = emptyHand(); });
-      state.entry.idx = Math.min(state.entry.idx, state.players.length - 1);
-      save();
-      draw();
-    }
-
-    function drawSheet() {
-      const entry = state.entry;
-      const open = !!entry && entry.open && state.players.length >= 2 && !(outcome() || {}).winner;
-      sheet.hidden = !open;
-      document.body.classList.toggle("sheet-open", open);
-      if (!open) return;
-
-      const players = state.players;
-      const p = players[entry.idx];
-      const hand = entry.hands[p.id];
-      const result = scoreHand(hand);
-      const isLast = entry.idx === players.length - 1;
+    function padTemplate(p, hand) {
+      const r = scoreHand(hand);
       const full = hand.nums.length >= 7;
-
-      const chips = players.map((pl, i) => {
-        const r = scoreHand(entry.hands[pl.id]);
-        const h = entry.hands[pl.id];
-        const touched = h.bust || h.nums.length || h.mods.length || h.x2;
-        return `<button type="button" class="f7-chip${i === entry.idx ? " active" : ""}${touched ? " done" : ""}"
-                  data-action="goto" data-idx="${i}">
-                  <span>${escapeHtml(pl.name)}</span><b>${h.bust ? "💥" : r.score}</b>
-                </button>`;
-      }).join("");
+      const isLast = state.players[state.players.length - 1].id === p.id;
 
       const nums = NUMBERS.map((n) => {
         const on = hand.nums.includes(n);
@@ -238,53 +239,38 @@
                     ${hand.bust ? "disabled" : ""} aria-pressed="${on}">+${m}</button>`;
         }).join("");
 
-      sheet.innerHTML = `
-        <div class="f7-sheet-head">
-          <button type="button" class="back-btn" data-action="close" aria-label="Fechar">×</button>
-          <strong>Rodada ${state.round}</strong>
-          <span>${entry.idx + 1} de ${players.length}</span>
-        </div>
-        <div class="f7-chips" id="f7-chips">${chips}</div>
-        <div class="f7-player${hand.bust ? " bust" : ""}${result.flip7 ? " flip7" : ""}">
-          <div class="f7-player-name">${escapeHtml(p.name)}</div>
-          <div class="f7-score">${result.score}<small>pts</small></div>
-          <div class="f7-formula">${result.flip7 ? '<span class="f7-flip7-badge">FLIP 7!</span> ' : ""}${escapeHtml(result.text)}</div>
-        </div>
-        <div class="f7-label">Cartas de número <span>${hand.nums.length}/7</span></div>
-        <div class="f7-nums">${nums}</div>
-        <div class="f7-label">Modificadores</div>
-        <div class="f7-mods">${mods}</div>
-        <div class="f7-flags">
-          <button type="button" class="btn f7-bust${hand.bust ? " on" : ""}" data-action="bust" aria-pressed="${hand.bust}">💥 Estourou</button>
-          <button type="button" class="btn ghost" data-action="clear">Limpar</button>
-        </div>
-        <div class="f7-nav">
-          <button type="button" class="btn" data-action="prev" ${entry.idx === 0 ? "disabled" : ""}>‹ Anterior</button>
-          ${isLast
-            ? '<button type="button" class="btn primary" data-action="save">Salvar rodada ✓</button>'
-            : '<button type="button" class="btn primary" data-action="next">Próximo ›</button>'}
+      return `
+        <div class="f7-pad${animateOpen ? " enter" : ""}${hand.bust ? " bust" : ""}${r.flip7 ? " flip7" : ""}">
+          <div class="f7-pad-score">
+            <b>${hand.bust ? "💥 0" : r.score}</b><small>pts</small>
+            <span>${r.flip7 ? '<span class="f7-flip7-badge">FLIP 7!</span> ' : ""}${escapeHtml(r.text)}</span>
+          </div>
+          <div class="f7-nums">${nums}</div>
+          <div class="f7-mods">${mods}</div>
+          <div class="f7-flags">
+            <button type="button" class="btn f7-bust${hand.bust ? " on" : ""}" data-action="bust" aria-pressed="${hand.bust}">💥 Estourou</button>
+            <button type="button" class="btn ghost" data-action="clear">Limpar</button>
+            <button type="button" class="btn primary" data-action="${isLast ? "close" : "nextp"}">${isLast ? "Fechar ✓" : "Próximo ›"}</button>
+          </div>
         </div>`;
-
-      const active = sheet.querySelector(".f7-chip.active");
-      if (active) active.scrollIntoView({ block: "nearest", inline: "center" });
     }
 
     function updateHand(fn) {
-      const p = state.players[state.entry.idx];
-      fn(state.entry.hands[p.id]);
+      fn(handOf(openId));
       save();
-      drawSheet();
+      draw();
     }
 
     function saveRound() {
+      openId = null;
       commit((s) => {
         s.players.forEach((p) => {
-          const h = s.entry.hands[p.id] || emptyHand();
+          const h = s.hands[p.id] || emptyHand();
           const r = scoreHand(h);
           p.total += r.score;
           p.last = { score: r.score, bust: h.bust, flip7: r.flip7 };
         });
-        s.entry = null;
+        s.hands = {};
         s.round += 1;
         s.dealerId = nextPlayerId(s.dealerId);
       });
@@ -300,7 +286,6 @@
         const id = uid();
         s.players.push({ id, name, total: 0, last: null });
         if (!s.dealerId) s.dealerId = id;
-        if (s.entry) s.entry.hands[id] = emptyHand();
       });
       input.value = "";
       input.focus();
@@ -312,13 +297,17 @@
       const action = btn.dataset.action;
       const row = btn.closest(".f7-row");
       const id = row && row.dataset.id;
+      const end = outcome();
 
       switch (action) {
-        case "open": openEntry(); break;
-        case "close": state.entry.open = false; save(); draw(); break;
-        case "goto": state.entry.idx = Number(btn.dataset.idx); save(); drawSheet(); break;
-        case "prev": state.entry.idx -= 1; save(); drawSheet(); break;
-        case "next": state.entry.idx += 1; save(); drawSheet(); break;
+        case "toggle":
+          if (editing || Date.now() < ignoreClickUntil || (end && end.winner)) return;
+          openId = openId === id ? null : id;
+          animateOpen = true;
+          draw();
+          break;
+        case "nextp": openId = nextPlayerId(openId); animateOpen = true; draw(); break;
+        case "close": openId = null; draw(); break;
         case "save": saveRound(); break;
         case "num": updateHand((h) => {
           const n = Number(btn.dataset.n);
@@ -331,12 +320,14 @@
         case "x2": updateHand((h) => { h.x2 = !h.x2; }); break;
         case "bust": updateHand((h) => { h.bust = !h.bust; }); break;
         case "clear": updateHand((h) => Object.assign(h, emptyHand())); break;
-        case "del": commit((s) => {
-          if (s.dealerId === id) s.dealerId = nextPlayerId(id);
-          s.players = s.players.filter((x) => x.id !== id);
-          if (s.entry) delete s.entry.hands[id];
-          if (!s.players.length) { editing = false; s.entry = null; }
-        }); break;
+        case "del":
+          commit((s) => {
+            if (s.dealerId === id) s.dealerId = nextPlayerId(id);
+            s.players = s.players.filter((x) => x.id !== id);
+            delete s.hands[id];
+            if (!s.players.length) editing = false;
+          });
+          break;
         case "restart": commit((s) => Object.assign(s, newState(s.players))); break;
       }
     });
@@ -375,26 +366,30 @@
     undoBtn.addEventListener("click", () => {
       if (!history.length) return;
       state = JSON.parse(history.pop());
-      // Desfazer o "Salvar rodada" reabre o painel com as cartas marcadas
+      if (!state.players.some((p) => p.id === openId)) openId = null;
       save();
       draw();
     });
 
-    editBtn.addEventListener("click", () => { editing = !editing; draw(); });
+    editBtn.addEventListener("click", () => { editing = !editing; openId = null; draw(); });
 
     confirmButton(resetBtn, {
       canStart: () => state.players.length > 0,
-      onConfirm: () => commit((s) => Object.assign(s, newState(s.players))),
+      onConfirm: () => { openId = null; commit((s) => Object.assign(s, newState(s.players))); },
     });
 
+    // Reordenar segurando o dedo (desligado enquanto as cartas de alguém estão abertas)
     enableLongPressSort(listEl, {
       itemSelector: ".f7-row",
-      canStart: () => state.players.length > 1,
-      onDrop: (from, to) => commit((s) => {
-        const [moved] = s.players.splice(from, 1);
-        s.players.splice(to, 0, moved);
-      }),
-      onCancel: draw,
+      canStart: () => state.players.length > 1 && !openId,
+      onDrop: (from, to) => {
+        ignoreClickUntil = Date.now() + 400;
+        commit((s) => {
+          const [moved] = s.players.splice(from, 1);
+          s.players.splice(to, 0, moved);
+        });
+      },
+      onCancel: () => { ignoreClickUntil = Date.now() + 400; draw(); },
     });
 
     draw();
