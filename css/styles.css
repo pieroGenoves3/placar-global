@@ -1,0 +1,249 @@
+:root {
+  --bg: #11131a;
+  --surface: #1b1e28;
+  --surface-hover: #232736;
+  --border: #2c3142;
+  --text: #f2f3f7;
+  --muted: #9aa0b4;
+  --radius: 16px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+/* Remove o atraso de toque duplo / zoom acidental em botões e links */
+a, button, input { touch-action: manipulation; }
+
+a { color: inherit; }
+
+.container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 32px));
+  outline: none;
+}
+
+/* ---------- Topo ---------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 14px 20px;
+  padding-top: max(14px, env(safe-area-inset-top));
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  background: rgba(17, 19, 26, 0.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.brand-mark { font-size: 1.4rem; }
+
+/* ---------- Hero ---------- */
+
+.hero { margin: 16px 0 28px; }
+
+.hero h1 {
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  margin: 0 0 6px;
+}
+
+.hero p { color: var(--muted); margin: 0 0 20px; }
+
+.search input {
+  width: 100%;
+  max-width: 420px;
+  min-height: 48px;
+  padding: 12px 16px;
+  font-size: 16px; /* 16px evita o zoom automático do iOS ao focar */
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  outline: none;
+}
+
+.search input:focus { border-color: #6b7bff; }
+
+/* ---------- Grade de cards ---------- */
+
+.game-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.game-card {
+  --accent: #6b7bff;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 20px;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.game-card:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Efeito de hover só em dispositivos com mouse (evita "hover preso" no toque) */
+@media (hover: hover) and (pointer: fine) {
+  .game-card:hover {
+    background: var(--surface-hover);
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+}
+
+.game-card:active {
+  background: var(--surface-hover);
+  transform: scale(0.98);
+}
+
+.game-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  font-size: 1.8rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.game-icon.big { width: 72px; height: 72px; font-size: 2.4rem; }
+
+.game-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+.game-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.game-desc { color: var(--muted); font-size: 0.9rem; }
+
+.game-meta { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+
+.game-arrow {
+  margin-left: auto;
+  font-size: 1.8rem;
+  color: var(--muted);
+}
+
+.badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.empty { color: var(--muted); text-align: center; margin-top: 32px; }
+
+/* ---------- Tela do jogo ---------- */
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  margin: -8px 0 12px -4px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back:hover { color: var(--text); }
+
+.game-header {
+  --accent: #6b7bff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.game-header h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+
+.placeholder {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+/* ---------- Celular ---------- */
+
+@media (max-width: 600px) {
+  .container { padding-top: 16px; }
+
+  .hero { margin: 8px 0 20px; }
+  .hero p { margin-bottom: 16px; font-size: 0.95rem; }
+  .search input { max-width: none; }
+
+  .game-grid { grid-template-columns: 1fr; gap: 12px; }
+
+  .game-card { padding: 16px; gap: 14px; min-height: 88px; }
+  .game-icon { width: 52px; height: 52px; font-size: 1.6rem; }
+  .game-title { font-size: 1.1rem; }
+  .game-desc { font-size: 0.875rem; }
+
+  .game-icon.big { width: 60px; height: 60px; font-size: 2rem; }
+  .game-header { margin-bottom: 20px; }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
