@@ -21,21 +21,23 @@ index.html       # casca do app
 css/styles.css   # estilos
 js/games.js      # catálogo de jogos (cards da tela principal)
 js/app.js        # roteamento (#/ e #/jogo/<id>) e renderização das telas
+js/lib/ui.js     # utilitários comuns: arrastar para reordenar, botão de confirmação
+js/games/*.js    # placar de cada jogo (css/<jogo>.css para os estilos)
 manifest.webmanifest, icon.svg  # instalação na tela inicial do celular
 ```
 
 ## Adicionando o placar de um jogo
 
-1. Crie um arquivo, por exemplo `js/games/truco.js`, registrando a função de renderização:
+1. Crie um arquivo, por exemplo `js/games/meu-jogo.js`, registrando a função de renderização:
 
    ```js
-   window.SCOREBOARDS["truco"] = function (container, game) {
+   window.SCOREBOARDS["meu-jogo"] = function (container, game) {
      container.innerHTML = "...";
    };
    ```
 
 2. Inclua o script no `index.html` antes de `js/app.js`.
-3. Marque `disponivel: true` no jogo em `js/games.js`.
+3. Adicione o jogo em `js/games.js`.
 
 ## Jogos disponíveis
 
@@ -48,3 +50,15 @@ Versão sem palavrão do jogo de cartas "Fodinha". É sempre jogado com o baralh
 - Para cada vaza de diferença entre o que apostou e o que fez, o jogador ganha uma letra de **FOFINHA**. Quem completa a palavra está fora, e o último que sobrar vence.
 
 No placar: toque em **+**/**−** para dar ou tirar letras, **segure e arraste** um jogador para mudar a ordem, e use **Editar** para remover ou renomear. As letras tremem cada vez mais forte conforme o jogador se aproxima de completar a palavra, e quem completa vai para o fim da fila. A partida fica salva no aparelho.
+
+### Flip 7
+
+Jogo de "forçar a sorte": cada jogador compra cartas tentando não repetir número. Pontuação no fim de cada rodada:
+
+- **Estourou** (número repetido): 0 pontos na rodada.
+- Soma das cartas de número (0 a 12). O **×2** dobra só essa soma.
+- Somam-se os modificadores **+2, +4, +6, +8, +10**.
+- **Flip 7** (7 números diferentes): **+15** de bônus, que não é dobrado.
+- O jogo acaba no fim da rodada em que alguém chega a **200**. Vence o maior total; empate no topo joga mais uma rodada.
+
+No placar: toque em **Pontuar** e, para cada jogador, toque nas cartas que ele tem na mesa. O placar calcula os pontos (com ×2, modificadores e bônus) e mostra a conta. **Salvar rodada** soma tudo, passa a vez de dar as cartas e verifica o fim de jogo. **Desfazer** logo depois de salvar reabre a rodada com as cartas marcadas.

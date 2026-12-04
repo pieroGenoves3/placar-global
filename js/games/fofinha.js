@@ -20,12 +20,8 @@
   const DECK = 40;          // baralho sujo do truco: A, 2, 3, 4, 5, 6, 7, Q, J, K × 4 naipes
   const MAX_PLAYERS = 10;
   const STORAGE_KEY = "placar:fofinha";
-  const LONG_PRESS_MS = 350;
 
-  const escapeHtml = (text) =>
-    String(text).replace(/[&<>"']/g, (c) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-    }[c]));
+  const { escapeHtml, uid, enableLongPressSort, confirmButton } = window.PlacarUI;
 
   const newState = (players = []) => ({
     players: players.map((p) => ({ ...p, pts: 0 })),
@@ -156,6 +152,7 @@
       undoBtn.disabled = history.length === 0;
       const full = state.players.length >= MAX_PLAYERS;
       input.disabled = full;
+      if (full) input.value = "";
       input.placeholder = full ? `Máximo de ${MAX_PLAYERS} jogadores` : "Nome do jogador";
     }
 
@@ -187,7 +184,7 @@
       const name = input.value.trim().replace(/\s+/g, " ");
       if (!name || state.players.length >= MAX_PLAYERS) return;
       commit((s) => {
-        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const id = uid();
         s.players.push({ id, name, pts: 0 });
         if (!s.dealerId) s.dealerId = id;
       });
@@ -268,108 +265,22 @@
 
     editBtn.addEventListener("click", () => { editing = !editing; draw(); });
 
-    // Confirmação no próprio botão: o confirm() nativo é bloqueado em alguns
-    // navegadores e no modo "app na tela inicial" do iPhone
-    let resetTimer = null;
-    function disarmReset() {
-      clearTimeout(resetTimer);
-      resetTimer = null;
-      resetBtn.textContent = "Nova partida";
-      resetBtn.classList.remove("danger");
-    }
-    resetBtn.addEventListener("click", () => {
-      if (!state.players.length) return;
-      if (!resetTimer) {
-        resetBtn.textContent = "Toque p/ confirmar";
-        resetBtn.classList.add("danger");
-        resetTimer = setTimeout(disarmReset, 3000);
-        return;
-      }
-      disarmReset();
-      commit((s) => Object.assign(s, newState(s.players)));
+    confirmButton(resetBtn, {
+      canStart: () => state.players.length > 0,
+      onConfirm: () => commit((s) => Object.assign(s, newState(s.players))),
     });
 
     /* ---------- Reordenar segurando o dedo (como no iPhone) ---------- */
 
-    let press = null;
-
-    listEl.addEventListener("pointerdown", (e) => {
-      const row = e.target.closest(".ff-row");
-      if (!row || e.target.closest("button, input") || e.button > 0) return;
-      if (state.players.length < 2) return;
-      press = { row, id: e.pointerId, startY: e.clientY, startX: e.clientX, dragging: false };
-      press.timer = setTimeout(() => startDrag(), LONG_PRESS_MS);
-      row.classList.add("pressing");
+    enableLongPressSort(listEl, {
+      itemSelector: ".ff-row",
+      canStart: () => state.players.length > 1,
+      onDrop: (from, to) => commit((s) => {
+        const [moved] = s.players.splice(from, 1);
+        s.players.splice(to, 0, moved);
+      }),
+      onCancel: draw,
     });
-
-    function startDrag() {
-      if (!press) return;
-      const rows = [...listEl.querySelectorAll(".ff-row")];
-      const rects = rows.map((r) => r.getBoundingClientRect());
-      const from = rows.indexOf(press.row);
-      const slot = rows.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
-      Object.assign(press, { dragging: true, rows, rects, from, to: from, slot });
-      try { press.row.setPointerCapture(press.id); } catch (err) { /* ok */ }
-      press.row.classList.remove("pressing");
-      press.row.classList.add("dragging");
-      listEl.classList.add("sorting");
-      if (navigator.vibrate) navigator.vibrate(15);
-    }
-
-    listEl.addEventListener("pointermove", (e) => {
-      if (!press || e.pointerId !== press.id) return;
-      if (!press.dragging) {
-        // Mexeu o dedo antes do tempo: não é um "segurar"
-        if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > 10) cancelPress();
-        return;
-      }
-      e.preventDefault();
-      const { rows, rects, from, slot } = press;
-      const minDy = rects[0].top - rects[from].top;
-      const maxDy = rects[rects.length - 1].top - rects[from].top;
-      const dy = Math.max(minDy, Math.min(maxDy, e.clientY - press.startY));
-      press.row.style.transform = `translateY(${dy}px) scale(1.02)`;
-
-      const center = rects[from].top + rects[from].height / 2 + dy;
-      let to = 0;
-      rects.forEach((r, i) => { if (i !== from && r.top + r.height / 2 < center) to++; });
-      press.to = to;
-
-      rows.forEach((r, i) => {
-        if (i === from) return;
-        let shift = 0;
-        if (from < to && i > from && i <= to) shift = -slot;
-        if (from > to && i >= to && i < from) shift = slot;
-        r.style.transform = shift ? `translateY(${shift}px)` : "";
-      });
-    });
-
-    function endPress(e) {
-      if (!press || (e && e.pointerId !== press.id)) return;
-      const { dragging, from, to } = press;
-      cancelPress();
-      if (dragging && from !== to) {
-        commit((s) => {
-          const [moved] = s.players.splice(from, 1);
-          s.players.splice(to, 0, moved);
-        });
-      } else if (dragging) {
-        draw();
-      }
-    }
-
-    function cancelPress() {
-      if (!press) return;
-      clearTimeout(press.timer);
-      press.row.classList.remove("pressing", "dragging");
-      listEl.classList.remove("sorting");
-      (press.rows || []).forEach((r) => { r.style.transform = ""; });
-      press = null;
-    }
-
-    listEl.addEventListener("pointerup", endPress);
-    listEl.addEventListener("pointercancel", endPress);
-    listEl.addEventListener("contextmenu", (e) => e.preventDefault());
 
     draw();
   };

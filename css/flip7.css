@@ -1,0 +1,301 @@
+/* ---------- Placar: Flip 7 ----------
+   Reaproveita da Fofinha: .ff-round, .ff-add, .ff-tools, .ff-empty,
+   .ff-name, .ff-tag, .ff-del e .ff-rename */
+
+.f7 {
+  --f7: #2ec4b6;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.f7 .btn.primary { background: #139a8e; border-color: #139a8e; }
+.f7-tie { color: #ffd166 !important; font-weight: 600; }
+
+/* Lista: as linhas dividem a altura disponível, sem rolagem */
+.f7-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.f7-row {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  container-type: size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.18s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.f7-row.dealer { border-color: color-mix(in srgb, var(--f7) 55%, var(--border)); }
+.f7-row.pressing { background: var(--surface-hover); }
+
+.f7-row.dragging {
+  z-index: 5;
+  transition: none;
+  background: var(--surface-hover);
+  border-color: var(--f7);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.f7-list.sorting .f7-row:not(.dragging) { opacity: 0.85; }
+.f7-list.editing .ff-del { display: grid; place-items: center; }
+.f7-list.editing .ff-name-text { text-decoration: underline dotted; text-underline-offset: 4px; cursor: pointer; }
+
+.f7-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(3px, 10cqh, 7px);
+}
+
+.f7-main .ff-name { flex: none; }
+.f7-crown { font-size: 0.9em; }
+.f7-tag { color: var(--f7); }
+
+/* Barra de progresso até 200 */
+.f7-bar {
+  display: block;
+  height: clamp(3px, 8cqh, 6px);
+  background: #262a38;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.f7-bar i {
+  display: block;
+  height: 100%;
+  background: var(--f7);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}
+
+.f7-row.leader .f7-bar i { background: #ffd166; }
+
+/* Pontos da última rodada */
+.f7-last {
+  flex: none;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--f7);
+  background: color-mix(in srgb, var(--f7) 15%, transparent);
+  border-radius: 99px;
+}
+
+.f7-last.bust { color: #ff6b6b; background: rgba(255, 107, 107, 0.12); }
+.f7-last.flip7 { color: #ffd166; background: rgba(255, 209, 102, 0.14); }
+
+.f7-total {
+  flex: none;
+  min-width: 2.2em;
+  text-align: right;
+  font-size: clamp(1.1rem, 48cqh, 1.7rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Painel de pontuação ---------- */
+
+body.sheet-open { overflow: hidden; }
+
+.f7-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+           max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--bg);
+  animation: f7-up 0.2s ease-out;
+}
+
+.f7-sheet[hidden] { display: none; }
+
+@keyframes f7-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.f7-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.f7-sheet-head strong { font-size: 1.2rem; }
+.f7-sheet-head span { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
+
+/* Jogadores da rodada (rolagem horizontal se forem muitos) */
+.f7-chips {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 0 16px 2px;
+  scrollbar-width: none;
+}
+
+.f7-chips::-webkit-scrollbar { display: none; }
+
+.f7-chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.f7-chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.f7-chip.done { border-color: color-mix(in srgb, var(--f7) 45%, var(--border)); }
+.f7-chip.active { color: #fff; background: #139a8e; border-color: #139a8e; }
+.f7-chip.active b { color: #fff; }
+
+/* Jogador atual e pontuação calculada */
+.f7-player {
+  flex: none;
+  padding: 12px 16px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.f7-player-name { font-weight: 700; font-size: 1.1rem; }
+
+.f7-score {
+  font-size: clamp(2.4rem, 9vh, 3.4rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--f7);
+  font-variant-numeric: tabular-nums;
+}
+
+.f7-score small { margin-left: 4px; font-size: 0.35em; color: var(--muted); font-weight: 600; }
+.f7-formula { min-height: 1.3em; color: var(--muted); font-size: 0.9rem; }
+.f7-player.bust .f7-score { color: #ff6b6b; }
+.f7-player.flip7 { border-color: #ffd166; }
+.f7-player.flip7 .f7-score { color: #ffd166; }
+
+.f7-flip7-badge {
+  padding: 1px 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #11131a;
+  background: #ffd166;
+  border-radius: 6px;
+}
+
+.f7-label {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: -4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+/* Cartas: números em 2 linhas (0–6 e 7–12) e modificadores em 1 linha */
+.f7-nums {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 150px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.f7-mods {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.f7-card {
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.f7-card:not(:disabled):active { transform: scale(0.92); }
+.f7-card.on { color: #11131a; background: var(--f7); border-color: var(--f7); }
+.f7-card.mod { font-size: 1rem; color: #ffb4a2; }
+.f7-card.mod.on { color: #11131a; background: #ff8a65; border-color: #ff8a65; }
+.f7-card.x2 { color: #c3a6ff; }
+.f7-card.x2.on { color: #11131a; background: #b388ff; border-color: #b388ff; }
+.f7-card:disabled { opacity: 0.3; cursor: default; }
+
+.f7-flags, .f7-nav {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+.f7-flags .btn, .f7-nav .btn { flex: 1; }
+.f7-nav .btn { min-height: 52px; font-size: 1rem; }
+.f7-nav { margin-top: auto; }
+.f7-sheet .btn.primary { background: #139a8e; border-color: #139a8e; }
+
+.btn.f7-bust { color: #ff6b6b; border-color: rgba(255, 107, 107, 0.4); }
+.btn.f7-bust.on { color: #fff; background: #d62246; border-color: #d62246; }
+
+@media (max-height: 700px) {
+  .f7-sheet { gap: 7px; }
+  .f7-player { padding: 6px 12px; }
+  .f7-player-name { font-size: 1rem; }
+  .f7-score { font-size: 2.2rem; }
+  .f7-chip { min-height: 32px; }
+  .f7-card { min-height: 38px; }
+  .f7-flags .btn { min-height: 40px; }
+  .f7-nav .btn { min-height: 46px; }
+}
