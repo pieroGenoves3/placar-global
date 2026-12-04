@@ -62,3 +62,12 @@ Jogo de "forçar a sorte": cada jogador compra cartas tentando não repetir núm
 - O jogo acaba no fim da rodada em que alguém chega a **200**. Vence o maior total; empate no topo joga mais uma rodada.
 
 No placar: toque no nome de um jogador para abrir as cartas dele ali mesmo, sem sair da tela, e marque o que ele tem na mesa. O placar calcula os pontos (com ×2, modificadores e bônus) e mostra a conta. **Próximo ›** abre o jogador seguinte. **Salvar rodada** soma tudo, passa a vez de dar as cartas e verifica o fim de jogo. **Desfazer** logo depois de salvar devolve as cartas marcadas.
+
+### Segue o Fluxo
+
+Jogo de festa da Party Games, de 4 a 8 jogadores (até 12 com o Kit Extra). Lê-se uma pergunta, todo mundo escreve a resposta na lousa ao mesmo tempo e revela junto. O objetivo é escrever o que a **maioria** vai escrever: quem escreveu diferente "saiu do fluxo" e pega um **peixe** do cardume. Vence quem terminar com **menos peixes**.
+
+- O cardume tem **50 peixes**. Acima de 8 jogadores, o placar soma 24 peixes por Kit Extra (um kit a cada 4 jogadores a mais).
+- A caixa não diz quando o jogo acaba, então o placar encerra quando o cardume esvazia, ou antes, no botão **Encerrar**.
+
+No placar: depois de revelar, **toque em quem saiu do fluxo** (a linha fica laranja com "+1 🐟") e em **Próxima ›**, que entrega os peixes e passa para a próxima pergunta. Se ninguém errou, o botão vira **Todos no fluxo ›**. Se metade ou mais da mesa for marcada, o placar avisa que não houve maioria. Quem tem menos peixes ganha a 👑. Em **Editar** dá para remover, renomear e devolver um peixe com **−**.
