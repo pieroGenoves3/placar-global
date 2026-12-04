@@ -29,4 +29,13 @@ window.GAMES = [
     jogadores: "2 a 12",
     disponivel: true,
   },
+  {
+    id: "seguefluxo",
+    nome: "Segue o Fluxo",
+    descricao: "Escreva o que a maioria vai escrever. Saiu do fluxo, pega peixe. Menos peixes vence.",
+    icone: "🐟",
+    cor: "#4cc9f0",
+    jogadores: "3 a 12",
+    disponivel: true,
+  },
 ];
