@@ -12,6 +12,15 @@
  */
 window.GAMES = [
   {
+    id: "fofinha",
+    nome: "Fofinha",
+    descricao: "Aposte quantas vai fazer. Errou, ganha letra. Completou FOFINHA, está fora.",
+    icone: "🤞",
+    cor: "#ff6f91",
+    jogadores: "2 a 10",
+    disponivel: true,
+  },
+  {
     id: "truco",
     nome: "Truco",
     descricao: "Partidas até 12 tentos, com controle de truco, seis, nove e doze.",

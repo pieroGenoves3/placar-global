@@ -36,3 +36,15 @@ manifest.webmanifest, icon.svg  # instalação na tela inicial do celular
 
 2. Inclua o script no `index.html` antes de `js/app.js`.
 3. Marque `disponivel: true` no jogo em `js/games.js`.
+
+## Jogos disponíveis
+
+### Fofinha
+
+Versão sem palavrão do jogo de cartas "Fodinha", jogado com baralho de truco (40 cartas).
+
+- A cada rodada, cada jogador aposta quantas vazas vai fazer. Quem dá as cartas aposta por último e não pode fazer a soma das apostas fechar no número de cartas da rodada.
+- As rodadas começam com 1 carta (na testa, sem ver a própria) e vão subindo até o máximo que o baralho permite, depois descem.
+- Para cada vaza de diferença entre o que apostou e o que fez, o jogador ganha uma letra de **FOFINHA**. Quem completa a palavra está fora, e o último que sobrar vence.
+
+No placar: toque em **+**/**−** para dar ou tirar letras, **segure e arraste** um jogador para mudar a ordem, e use **Editar** para remover ou renomear. A partida fica salva no aparelho.

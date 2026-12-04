@@ -80,17 +80,20 @@
     if (!game) return renderNotFound();
 
     document.title = `${game.nome} · Placar Global`;
+    const render = window.SCOREBOARDS[game.id];
+    // Placar em tela cheia: sem rolagem, o placar ocupa o espaço disponível
+    document.body.classList.toggle("game-mode", typeof render === "function");
+
     app.innerHTML = `
-      <a href="#/" class="back">‹ Voltar aos jogos</a>
       <section class="game-header" style="--accent:${escapeHtml(game.cor)}">
-        <span class="game-icon big" aria-hidden="true">${escapeHtml(game.icone)}</span>
+        <a href="#/" class="back-btn" aria-label="Voltar aos jogos">‹</a>
+        <span class="game-icon small" aria-hidden="true">${escapeHtml(game.icone)}</span>
         <h1>${escapeHtml(game.nome)}</h1>
       </section>
       <div id="scoreboard"></div>
     `;
 
     const container = document.getElementById("scoreboard");
-    const render = window.SCOREBOARDS[game.id];
     if (typeof render === "function") {
       render(container, game);
     } else {
@@ -115,6 +118,7 @@
   function router() {
     const hash = location.hash.replace(/^#/, "") || "/";
     const match = hash.match(/^\/jogo\/([^/]+)$/);
+    document.body.classList.remove("game-mode");
     if (match) renderGame(decodeURIComponent(match[1]));
     else renderHome();
     window.scrollTo(0, 0);
